@@ -66,6 +66,36 @@
           "component": "substrate"
         }
       ]
+    },
+    {
+      "id": "prefs",
+      "type": "bundle",
+      "name": "CameraStabilizerPrefs",
+      "sources": [
+        "Sources/Prefs/*.m"
+      ],
+      "headerSearchPaths": [
+        "Sources/Prefs"
+      ],
+      "resources": [
+        "Resources/Root.plist",
+        "Resources/icon.png",
+        "Resources/icon@2x.png",
+        "Resources/icon@3x.png"
+      ],
+      "infoPlist": "Resources/Info.plist",
+      "objcARC": true,
+      "frameworks": [
+        "Foundation",
+        "UIKit",
+        "Preferences"
+      ],
+      "extensionSupport": [
+        {
+          "extension": "wiki.qaq.apelin.dev.preferences",
+          "component": "preferences"
+        }
+      ]
     }
   ],
   "build": {
@@ -95,30 +125,71 @@
         "type": "sign",
         "product": "tweak",
         "identity": "adhoc"
+      },
+      {
+        "type": "compile",
+        "product": "prefs"
+      },
+      {
+        "type": "link",
+        "product": "prefs"
+      },
+      {
+        "type": "bundle-resources",
+        "product": "prefs"
+      },
+      {
+        "type": "lipo",
+        "product": "prefs"
+      },
+      {
+        "type": "dsym",
+        "product": "prefs"
+      },
+      {
+        "type": "strip",
+        "product": "prefs",
+        "style": "non-global"
+      },
+      {
+        "type": "sign",
+        "product": "prefs",
+        "identity": "adhoc"
       }
     ]
   },
   "package": {
     "id": "com.404.camerastabilizer",
     "name": "相机防抖",
-    "version": "0.1.0-beta1",
-    "description": "让任何 App 调用摄像头时默认开启视频防抖。",
+    "version": "0.2.0",
+    "description": "让任何 App 调用摄像头时默认开启视频防抖，设置里可关闭。",
     "longDescription": [
       "全局生效：不论使用哪个 App 或插件调用相机，AVFoundation 的视频连接都会默认启用视频防抖（Auto 模式，由系统按当前格式和帧率选择）。",
       "App 主动关闭防抖的请求会被改成 Auto；App 指定的标准或电影防抖模式保持不变。",
-      "相机格式本身不支持防抖时（例如部分高帧率或高分辨率格式），系统会保持关闭。"
+      "相机格式本身不支持防抖时（例如部分高帧率或高分辨率格式），系统会保持关闭。",
+      "设置 ▸ 相机防抖 里有一个「默认开启视频防抖」开关，默认打开，关闭后插件不再改动任何相机连接。"
     ],
-    "icon": "https://owngoal-dev.github.io/Apelin/icons/wiki.qaq.apelin.dev.tweak.png",
+    "icon": "https://raw.githubusercontent.com/CJL0819/camera-stabilizer/main/Icons/icon-256.png",
     "author": "404",
     "maintainer": "404",
     "section": "Tweaks",
     "depends": [
-      "mobilesubstrate"
+      "mobilesubstrate",
+      "preferenceloader"
     ],
     "layout": [
       {
         "path": "/Library/MobileSubstrate/DynamicLibraries/CameraStabilizer.dylib",
         "product": "tweak"
+      },
+      {
+        "path": "/Library/PreferenceBundles/CameraStabilizerPrefs.bundle",
+        "product": "prefs"
+      },
+      {
+        "path": "/Library/PreferenceLoader/Preferences/CameraStabilizerPrefs.plist",
+        "file": "Packaging/entry.plist",
+        "mode": "0644"
       }
     ],
     "tweakFilter": {

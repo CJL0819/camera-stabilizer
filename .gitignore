@@ -1,0 +1,4 @@
+# 本机生成的中间产物
+tools/icon-gen
+*.o
+*.dSYM/

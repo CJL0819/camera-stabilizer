@@ -34,6 +34,42 @@ static void (*OriginalCommitConfiguration)(id, SEL);
 static void (*OriginalAddOutput)(id, SEL, id);
 static void (*OriginalAddConnection)(id, SEL, id);
 
+#pragma mark - 设置开关
+
+static CFStringRef TweakDomain(void) {
+    static CFStringRef domain;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        domain = CFStringCreateWithCString(kCFAllocatorDefault, APELIN_PACKAGE_ID, kCFStringEncodingUTF8);
+    });
+    return domain;
+}
+
+// 设置面板里的开关，值在插件自己的偏好域；没写过就按开启处理。
+static BOOL StabilizationEnabled(void) {
+    BOOL enabled = YES;
+    CFPropertyListRef value = CFPreferencesCopyAppValue(CFSTR("enabled"), TweakDomain());
+    if (value != NULL) {
+        if (CFGetTypeID(value) == CFBooleanGetTypeID()) {
+            enabled = CFBooleanGetValue((CFBooleanRef)value);
+        } else if (CFGetTypeID(value) == CFNumberGetTypeID()) {
+            int number = 0;
+            if (CFNumberGetValue((CFNumberRef)value, kCFNumberIntType, &number)) {
+                enabled = number != 0;
+            }
+        }
+        CFRelease(value);
+    }
+    return enabled;
+}
+
+static void NoteDisabledOnce(void) {
+    static int noted = 0;
+    if (__atomic_exchange_n(&noted, 1, __ATOMIC_ACQ_REL) == 0) {
+        os_log(TweakLog(), "Disabled by settings in %{public}s", getprogname());
+    }
+}
+
 #pragma mark - 连接上的防抖
 
 static BOOL SupportsVideoStabilization(id connection) {
@@ -50,6 +86,7 @@ static NSInteger PreferredMode(id connection) {
 // 连接支持防抖而当前没要求防抖时，设成 Auto（由系统按格式和帧率挑合适的模式）。
 static void ApplyStabilization(id connection, const char *reason) {
     if (connection == nil) return;
+    if (!StabilizationEnabled()) return;
     @try {
         if (!SupportsVideoStabilization(connection)) return;
         if (PreferredMode(connection) != StabilizationOff) return;
@@ -95,7 +132,7 @@ static void LogActiveModes(id session) {
 // App 主动关掉防抖时改成 Auto；它自己指定的标准／电影模式照旧保留。
 static void HookedSetPreferredMode(id self, SEL _cmd, NSInteger mode) {
     NSInteger forwarded = mode;
-    if (mode == StabilizationOff && SupportsVideoStabilization(self)) {
+    if (mode == StabilizationOff && StabilizationEnabled() && SupportsVideoStabilization(self)) {
         forwarded = StabilizationAuto;
         os_log(TweakLog(), "Stabilization off request raised to auto in %{public}s", getprogname());
     }
@@ -103,14 +140,21 @@ static void HookedSetPreferredMode(id self, SEL _cmd, NSInteger mode) {
 }
 
 // 旧接口（enablesVideoStabilizationWhenAvailable）一律打开。
-static void HookedSetEnablesWhenAvailable(id self, SEL _cmd, BOOL __unused enabled) {
-    OriginalSetEnablesWhenAvailable(self, _cmd, YES);
+static void HookedSetEnablesWhenAvailable(id self, SEL _cmd, BOOL enabled) {
+    OriginalSetEnablesWhenAvailable(self, _cmd, StabilizationEnabled() ? YES : enabled);
 }
 
 static void HookedStartRunning(id self, SEL _cmd) {
-    ApplyStabilizationToSession(self, "startRunning");
+    BOOL enabled = StabilizationEnabled();
+    if (!enabled) {
+        NoteDisabledOnce();
+    } else {
+        ApplyStabilizationToSession(self, "startRunning");
+    }
     OriginalStartRunning(self, _cmd);
-    LogActiveModes(self);
+    if (enabled) {
+        LogActiveModes(self);
+    }
 }
 
 static void HookedCommitConfiguration(id self, SEL _cmd) {
@@ -157,6 +201,7 @@ static void InstallHooks(void) {
                     (IMP)HookedAddConnection,
                     (IMP *)&OriginalAddConnection);
     os_log(TweakLog(), "Hooks installed in %{public}s", getprogname());
+    os_log(TweakLog(), "Setting enabled: %d in %{public}s", (int)StabilizationEnabled(), getprogname());
 }
 
 __attribute__((constructor)) static void TweakInitialize(void) {

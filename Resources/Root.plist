@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>相机防抖</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>防抖</string>
+			<key>footerText</key>
+			<string>对所有 App 与插件调用相机的画面生效：连接支持防抖时默认开启（Auto，由系统按格式和帧率选择模式），App 关闭防抖的请求会被改回 Auto。改动在 App 下次创建相机画面时生效。</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>默认开启视频防抖</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.404.camerastabilizer</string>
+			<key>PostNotification</key>
+			<string>com.404.camerastabilizer/changed</string>
+		</dict>
+	</array>
+</dict>
+</plist>
